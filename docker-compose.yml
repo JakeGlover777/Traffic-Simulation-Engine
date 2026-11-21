@@ -11,5 +11,17 @@ services:
     volumes:
       - traffic_postgres_data:/var/lib/postgresql/data
 
+  backend:
+    build: .
+    container_name: traffic-backend
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/traffic_simulation
+      SPRING_DATASOURCE_USERNAME: traffic_user
+      SPRING_DATASOURCE_PASSWORD: traffic_password
+    ports:
+      - "8080:8080"
+
 volumes:
   traffic_postgres_data:
