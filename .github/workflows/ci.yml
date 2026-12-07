@@ -13,9 +13,6 @@ on:
       - development
       - main
 
-  schedule:
-    - cron: "17,47 * * * *"
-
 jobs:
   test:
     runs-on: ubuntu-latest
