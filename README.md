@@ -1,114 +1,324 @@
 # Traffic Simulation Engine
 
-A Java-based traffic simulation engine featuring real-time JavaFX visualisation, vehicle behaviour modelling, and traffic analytics.
+A Java-based traffic simulation platform that combines a desktop visualisation, simulation engine, REST API, PostgreSQL persistence, Docker containerisation, automated testing, and continuous integration.
 
----
-
-## Overview
-
-The Traffic Simulation Engine is an object-oriented Java application that simulates vehicles travelling along a road while collecting useful traffic statistics. The project has evolved from a console-based simulation into a real-time JavaFX visualisation and is being developed incrementally using Git and Maven.
-
-This project was built to strengthen my understanding of software engineering principles including object-oriented design, simulation systems, data modelling, and desktop application development.
-
----
+The project originally started as a standalone Java/JavaFX traffic simulator and has since been expanded into a layered Spring Boot backend application.
 
 ## Features
 
-- ✅ Real-time JavaFX visualisation
-- ✅ com.jakeglover.trafficsimulation.engine.Vehicle spawning system
-- ✅ Multiple vehicle types (Car, Bus, Truck)
-- ✅ com.jakeglover.trafficsimulation.engine.Vehicle acceleration and deceleration
-- ✅ Safe following distance logic
-- ✅ Near-collision detection
-- ✅ Traffic density calculation
-- ✅ Congestion level reporting
-- ✅ Event logging
-- ✅ Simulation statistics
-- ✅ Maven project structure
+- Traffic simulation engine written in Java
+- Vehicle spawning and movement simulation
+- Configurable simulation duration and road behaviour
+- Traffic density and congestion tracking
+- Near-collision detection
+- Simulation statistics including:
+    - Vehicles spawned
+    - Vehicles completed
+    - Average vehicle speed
+    - Near collisions
+    - Congestion level
+- JavaFX desktop visualisation
+- Spring Boot REST API
+- Automatic scheduled simulation execution
+- PostgreSQL persistence for completed simulation runs
+- Historical simulation results
+- Dockerised backend and database
+- Automated JUnit testing
+- GitHub Actions continuous integration
 
----
+## Tech Stack
 
-## Technologies
-
+### Backend
 - Java 25
-- JavaFX
+- Spring Boot 4
+- Spring Web / REST
+- Spring Data JPA
+- Hibernate
+
+### Database
+- PostgreSQL 17
+- SQL
+
+### Desktop UI
+- JavaFX 25
+
+### Development & DevOps
 - Maven
+- Docker
+- Docker Compose
 - Git
 - GitHub
-- Object-Oriented Programming (OOP)
+- GitHub Actions
+- JUnit 5
+
+## Architecture
+
+The application is split into several layers:
+
+```text
+                    ┌──────────────────────┐
+                    │     JavaFX UI        │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │  Simulation Engine   │
+                    └──────────────────────┘
+
+
+Client / API Request
+        │
+        ▼
+┌──────────────────────┐
+│  REST Controller     │
+└──────────┬───────────┘
+           │
+           ▼
+┌──────────────────────┐
+│ Simulation Service   │
+└───────┬────────┬─────┘
+        │        │
+        ▼        ▼
+┌────────────┐  ┌──────────────────┐
+│ Simulation │  │ JPA Repository   │
+│ Engine     │  └────────┬─────────┘
+└────────────┘           │
+                         ▼
+                ┌──────────────────┐
+                │   PostgreSQL     │
+                └──────────────────┘
+```
+
+The simulation engine contains the core traffic behaviour and is shared by both the JavaFX application and Spring Boot backend.
+
+The backend exposes simulation functionality through REST endpoints and stores completed simulation results in PostgreSQL.
+
+## REST API
+
+### Start a simulation
+
+```http
+POST /api/simulations/start
+```
+
+Starts a new simulation.
 
 ---
+
+### Manually advance the simulation
+
+```http
+POST /api/simulations/tick
+```
+
+Advances the current simulation by one tick.
+
+The backend also automatically advances running simulations using scheduled execution.
+
+---
+
+### Get current simulation state
+
+```http
+GET /api/simulations/current
+```
+
+Returns the current state and statistics of the active simulation.
+
+---
+
+### Get simulation history
+
+```http
+GET /api/simulations/history
+```
+
+Returns completed simulation runs stored in PostgreSQL.
+
+---
+
+### Get a simulation by ID
+
+```http
+GET /api/simulations/{id}
+```
+
+Returns a specific persisted simulation run.
+
+## Running with Docker
+
+The easiest way to run the backend and PostgreSQL database together is with Docker Compose.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/JakeGlover777/Traffic-Simulation-Engine.git
+cd Traffic-Simulation-Engine
+```
+
+### 2. Create your environment file
+
+Copy:
+
+```text
+.env.example
+```
+
+to:
+
+```text
+.env
+```
+
+Then configure the database credentials.
+
+Example:
+
+```env
+POSTGRES_DB=traffic_simulation
+POSTGRES_USER=your_username
+POSTGRES_PASSWORD=your_password
+```
+
+The `.env` file is excluded from Git.
+
+### 3. Start the application
+
+```bash
+docker compose up --build
+```
+
+Docker Compose starts:
+
+- Spring Boot backend
+- PostgreSQL database
+
+The API is then available at:
+
+```text
+http://localhost:8080
+```
+
+To stop the containers:
+
+```bash
+docker compose down
+```
+
+## Running the JavaFX Application
+
+### Windows
+
+```powershell
+.\mvnw.cmd javafx:run
+```
+
+### Linux / macOS
+
+```bash
+./mvnw javafx:run
+```
+
+## Running Tests
+
+### Windows
+
+```powershell
+.\mvnw.cmd test
+```
+
+### Linux / macOS
+
+```bash
+./mvnw test
+```
+
+The current test suite includes simulation lifecycle tests covering simulation startup, tick progression, completion, and state behaviour.
+
+## Continuous Integration
+
+GitHub Actions is configured to automatically run the Maven test suite when code is pushed to or submitted through a pull request against:
+
+- `development`
+- `main`
+
+The workflow:
+
+```text
+Push / Pull Request
+        │
+        ▼
+Checkout Repository
+        │
+        ▼
+Set Up Java 25
+        │
+        ▼
+Run Maven Tests
+        │
+        ▼
+Pass / Fail
+```
+
+This provides automated continuous integration for the project.
 
 ## Project Structure
 
-```
-TrafficSimulationApp
-        │
-        ▼
-com.jakeglover.trafficsimulation.engine.SimulationEngine
-        │
- ┌──────┴──────┐
- ▼             ▼
-com.jakeglover.trafficsimulation.engine.Road      com.jakeglover.trafficsimulation.engine.SimulationStats
- │
- ▼
-com.jakeglover.trafficsimulation.engine.Vehicle
- │
- ▼
-com.jakeglover.trafficsimulation.engine.VehicleType
-```
-
----
-
-## Current Simulation
-
-The simulation currently models:
-
-- com.jakeglover.trafficsimulation.engine.Vehicle spawning at configurable intervals
-- Different vehicle types with unique driving characteristics
-- Safe following behaviour
-- com.jakeglover.trafficsimulation.engine.Vehicle movement across the road
-- Vehicles leaving the simulation when they reach the end of the road
-- Real-time rendering using JavaFX
-
----
-
-## Running the Project
-
-### Requirements
-
-- Java 25
-- Maven
-
-### Run
-
-```bash
-mvn javafx:run
+```text
+src/main/java/com/jakeglover/trafficsimulation
+│
+├── controller
+│   └── REST API controllers
+│
+├── engine
+│   └── Core traffic simulation logic
+│
+├── model
+│   └── API response models and persistence entities
+│
+├── repository
+│   └── Spring Data JPA repositories
+│
+├── service
+│   └── Application and simulation services
+│
+├── ui
+│   └── JavaFX desktop application
+│
+└── TrafficSimulationBackend.java
 ```
 
----
+## Development Workflow
 
-## Planned Features
+The project uses a Git branching workflow:
 
-- [ ] com.jakeglover.trafficsimulation.engine.Vehicle colours based on type
-- [ ] Lane markings
-- [ ] Statistics dashboard
-- [ ] Start/Pause controls
-- [ ] Multiple lanes
-- [ ] Traffic lights
-- [ ] com.jakeglover.trafficsimulation.engine.Road intersections
-- [ ] Corner and waypoint routing
-- [ ] Adjustable simulation speed
-- [ ] Save and load simulation states
+```text
+feature/*
+    │
+    ▼
+development
+    │
+    ▼
+main
+```
 
----
+Feature work is developed separately before being integrated into the development branch and ultimately merged into the stable main branch.
 
-## Repository
+## Roadmap
 
-This project is actively developed using a feature-based workflow. New functionality is implemented on the development branch before being merged into the main branch as stable releases.
+Planned development includes:
 
----
+- AWS cloud deployment
+- Automated deployment pipeline
+- Web-based simulation dashboard
+- Kubernetes deployment
+- Multiple traffic lanes
+- Traffic lights
+- Junctions and intersections
+- Roundabouts
+- More advanced traffic-routing behaviour
+- Expanded simulation analytics
 
-## License
+## Purpose
 
-This project is licensed under the MIT License.
+This project is being developed as a software engineering portfolio project focused on applying backend development, database integration, testing, containerisation, CI/CD and cloud engineering practices to an existing Java simulation system.
