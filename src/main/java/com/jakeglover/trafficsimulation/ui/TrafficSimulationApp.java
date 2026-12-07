@@ -1,3 +1,5 @@
+package com.jakeglover.trafficsimulation.ui;
+
 import com.jakeglover.trafficsimulation.engine.SimulationConfig;
 import com.jakeglover.trafficsimulation.engine.SimulationEngine;
 import com.jakeglover.trafficsimulation.engine.Vehicle;
