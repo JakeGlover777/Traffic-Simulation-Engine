@@ -1,3 +1,5 @@
+package com.jakeglover.trafficsimulation.engine;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,12 +21,22 @@ public class Road
         vehicles.add(vehicle);
     }
 
-    public void update()
+    public int update()
     {
+        int nearCollisionsThisTick = 0;
+
         for (Vehicle vehicle : vehicles)
         {
-            vehicle.update();
+            boolean nearCollisionDetected =
+                    vehicle.update();
+
+            if (nearCollisionDetected)
+            {
+                nearCollisionsThisTick++;
+            }
         }
+
+        return nearCollisionsThisTick;
     }
 
     public int removeCompletedVehicles()
@@ -49,8 +61,8 @@ public class Road
 
             if (vehicle.getPosition() > currentVehicle.getPosition())
             {
-                if (closestAhead == null ||
-                        vehicle.getPosition() < closestAhead.getPosition())
+                if (closestAhead == null
+                        || vehicle.getPosition() < closestAhead.getPosition())
                 {
                     closestAhead = vehicle;
                 }
@@ -81,5 +93,10 @@ public class Road
     public double getRoadLength()
     {
         return roadLength;
+    }
+
+    public int getVehicleCount()
+    {
+        return vehicles.size();
     }
 }
