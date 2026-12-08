@@ -39,3 +39,5 @@ replay_pid*
 # Windows
 Thumbs.db
 Desktop.ini
+
+.env
