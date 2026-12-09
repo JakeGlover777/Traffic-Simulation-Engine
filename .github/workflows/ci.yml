@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   workflow_dispatch:
@@ -33,3 +33,63 @@ jobs:
 
       - name: Run tests
         run: ./mvnw test
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-north-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: traffic-simulation-backend
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Deploy to ECS Express Mode
+        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        with:
+          service-name: traffic-simulation-backend
+          image: ${{ steps.login-ecr.outputs.registry }}/traffic-simulation-backend:${{ github.sha }}
+
+          execution-role-arn: arn:aws:iam::534463150963:role/ecsTaskExecutionRole
+          infrastructure-role-arn: arn:aws:iam::534463150963:role/ecsInfrastructureRoleForExpressServices
+
+          container-port: 8080
+          health-check-path: /api/simulations/current
+
+          subnets: subnet-0be243444339d1f5e,subnet-01af0da75bdbcd60c,subnet-0a28cde0a4fc5e09b
+          security-groups: sg-0a7e8a3c28e57fd76
+
+          environment-variables: |
+            [
+              {
+                "name": "SPRING_DATASOURCE_URL",
+                "value": "jdbc:postgresql://traffic-simulation-db.cdowu2acyzta.eu-north-1.rds.amazonaws.com:5432/traffic_simulation"
+              },
+              {
+                "name": "SPRING_DATASOURCE_USERNAME",
+                "value": "traffic_user"
+              },
+              {
+                "name": "SPRING_DATASOURCE_PASSWORD",
+                "value": "${{ secrets.RDS_PASSWORD }}"
+              }
+            ]
