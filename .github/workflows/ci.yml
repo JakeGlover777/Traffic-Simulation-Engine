@@ -7,6 +7,14 @@ on:
     branches:
       - development
       - main
+    paths:
+      - 'src/**'
+      - 'pom.xml'
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - '.github/workflows/**'
+      - 'mvnw'
+      - '.mvn/**'
 
   pull_request:
     branches:
