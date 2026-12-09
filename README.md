@@ -1,8 +1,8 @@
 # Traffic Simulation Engine
 
-A Java-based traffic simulation platform that combines a desktop visualisation, simulation engine, REST API, PostgreSQL persistence, Docker containerisation, automated testing, and continuous integration.
+A Java-based traffic simulation platform that combines a desktop visualisation, simulation engine, REST API, PostgreSQL persistence, Docker containerisation, AWS cloud deployment, automated testing, and CI/CD.
 
-The project originally started as a standalone Java/JavaFX traffic simulator and has since been expanded into a layered Spring Boot backend application.
+The project originally started as a standalone Java/JavaFX traffic simulator and has since been expanded into a layered Spring Boot backend application with containerised cloud deployment on AWS.
 
 ## Features
 
@@ -12,11 +12,11 @@ The project originally started as a standalone Java/JavaFX traffic simulator and
 - Traffic density and congestion tracking
 - Near-collision detection
 - Simulation statistics including:
-    - Vehicles spawned
-    - Vehicles completed
-    - Average vehicle speed
-    - Near collisions
-    - Congestion level
+  - Vehicles spawned
+  - Vehicles completed
+  - Average vehicle speed
+  - Near collisions
+  - Congestion level
 - JavaFX desktop visualisation
 - Spring Boot REST API
 - Automatic scheduled simulation execution
@@ -24,7 +24,11 @@ The project originally started as a standalone Java/JavaFX traffic simulator and
 - Historical simulation results
 - Dockerised backend and database
 - Automated JUnit testing
-- GitHub Actions continuous integration
+- GitHub Actions CI/CD
+- Docker image storage using Amazon ECR
+- Cloud deployment using Amazon ECS / AWS Fargate
+- PostgreSQL hosted using Amazon RDS
+- Public HTTPS REST API deployed on AWS
 
 ## Tech Stack
 
@@ -36,24 +40,35 @@ The project originally started as a standalone Java/JavaFX traffic simulator and
 - Hibernate
 
 ### Database
-- PostgreSQL 17
+- PostgreSQL
 - SQL
+- Amazon RDS
 
 ### Desktop UI
 - JavaFX 25
 
-### Development & DevOps
-- Maven
+### Cloud & DevOps
+- AWS
+- Amazon ECS
+- AWS Fargate
+- Amazon ECR
+- Amazon RDS
 - Docker
 - Docker Compose
+- GitHub Actions
+- CI/CD
+- Maven
 - Git
 - GitHub
-- GitHub Actions
+
+### Testing
 - JUnit 5
 
 ## Architecture
 
-The application is split into several layers:
+The application is split into several layers.
+
+### Local Application Architecture
 
 ```text
                     ┌──────────────────────┐
@@ -70,7 +85,7 @@ Client / API Request
         │
         ▼
 ┌──────────────────────┐
-│  REST Controller     │
+│   REST Controller    │
 └──────────┬───────────┘
            │
            ▼
@@ -92,6 +107,56 @@ Client / API Request
 The simulation engine contains the core traffic behaviour and is shared by both the JavaFX application and Spring Boot backend.
 
 The backend exposes simulation functionality through REST endpoints and stores completed simulation results in PostgreSQL.
+
+## AWS Cloud Architecture
+
+The backend is also deployed to AWS using a containerised architecture:
+
+```text
+GitHub
+   │
+   ▼
+GitHub Actions
+   │
+   ├── Run Maven / JUnit tests
+   │
+   ▼
+Build Docker Image
+   │
+   ▼
+Amazon ECR
+   │
+   ▼
+Amazon ECS / AWS Fargate
+   │
+   ▼
+Spring Boot REST API
+   │
+   ▼
+Amazon RDS PostgreSQL
+```
+
+The same Spring Boot application can run locally with Docker Compose or in AWS using environment-based configuration.
+
+### Local environment
+
+```text
+Spring Boot
+    │
+    ▼
+Docker PostgreSQL
+```
+
+### AWS environment
+
+```text
+ECS / Fargate
+    │
+    ▼
+Amazon RDS PostgreSQL
+```
+
+This allows the project to remain fully runnable locally even when the cloud deployment is not active.
 
 ## REST API
 
@@ -145,9 +210,9 @@ GET /api/simulations/{id}
 
 Returns a specific persisted simulation run.
 
-## Running with Docker
+## Running Locally with Docker
 
-The easiest way to run the backend and PostgreSQL database together is with Docker Compose.
+The easiest way to run the backend and PostgreSQL database together locally is with Docker Compose.
 
 ### 1. Clone the repository
 
@@ -170,7 +235,7 @@ to:
 .env
 ```
 
-Then configure the database credentials.
+Then configure the local database credentials.
 
 Example:
 
@@ -235,14 +300,18 @@ docker compose down
 
 The current test suite includes simulation lifecycle tests covering simulation startup, tick progression, completion, and state behaviour.
 
-## Continuous Integration
+## CI/CD Pipeline
 
-GitHub Actions is configured to automatically run the Maven test suite when code is pushed to or submitted through a pull request against:
+GitHub Actions is configured to automatically test the project and deploy the backend to AWS.
+
+### Continuous Integration
+
+Tests run automatically for pushes and pull requests targeting:
 
 - `development`
 - `main`
 
-The workflow:
+The CI process:
 
 ```text
 Push / Pull Request
@@ -254,13 +323,78 @@ Checkout Repository
 Set Up Java 25
         │
         ▼
-Run Maven Tests
+Run Maven / JUnit Tests
         │
         ▼
 Pass / Fail
 ```
 
-This provides automated continuous integration for the project.
+### Continuous Deployment
+
+When code is pushed to `main` and the test job succeeds, GitHub Actions automatically:
+
+```text
+Push to main
+        │
+        ▼
+Run Tests
+        │
+        ▼
+Build Docker Image
+        │
+        ▼
+Authenticate with AWS
+        │
+        ▼
+Push Image to Amazon ECR
+        │
+        ▼
+Update Amazon ECS Express Service
+        │
+        ▼
+Deploy New Fargate Task
+        │
+        ▼
+Health Check / Canary Deployment
+        │
+        ▼
+Production Deployment
+```
+
+The deployment pipeline uses a dedicated IAM user with restricted permissions for ECR and ECS deployment.
+
+## AWS Deployment
+
+The cloud deployment currently uses:
+
+- **Amazon ECR** for Docker image storage
+- **Amazon ECS Express Mode** for container orchestration
+- **AWS Fargate** for serverless container compute
+- **Amazon RDS PostgreSQL** for persistent simulation data
+- **VPC security groups** to control ECS-to-RDS access
+- **GitHub Actions** for automated testing and deployment
+
+The deployed Spring Boot backend is publicly accessible through an HTTPS ECS endpoint.
+
+Completed simulation runs are persisted to RDS and can be retrieved through the history endpoint.
+
+## Environment Configuration
+
+The application uses environment variables so the same codebase can run locally or in AWS.
+
+Example datasource configuration:
+
+```properties
+spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/traffic_simulation}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME:traffic_user}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:traffic_password}
+```
+
+Locally, the application falls back to the Docker PostgreSQL instance.
+
+In AWS, ECS supplies the RDS connection details through environment variables.
+
+Sensitive values such as database passwords are not stored in the repository.
 
 ## Project Structure
 
@@ -302,14 +436,14 @@ development
 main
 ```
 
-Feature work is developed separately before being integrated into the development branch and ultimately merged into the stable main branch.
+Feature work is developed separately before being integrated into the `development` branch and ultimately merged into the stable `main` branch.
+
+GitHub Actions validates changes during the development workflow, while successful pushes to `main` can automatically trigger an AWS deployment.
 
 ## Roadmap
 
 Planned development includes:
 
-- AWS cloud deployment
-- Automated deployment pipeline
 - Web-based simulation dashboard
 - Kubernetes deployment
 - Multiple traffic lanes
@@ -318,7 +452,11 @@ Planned development includes:
 - Roundabouts
 - More advanced traffic-routing behaviour
 - Expanded simulation analytics
+- Additional automated tests
+- Improved cloud monitoring and observability
 
 ## Purpose
 
-This project is being developed as a software engineering portfolio project focused on applying backend development, database integration, testing, containerisation, CI/CD and cloud engineering practices to an existing Java simulation system.
+This project is being developed as a software engineering portfolio project focused on applying backend development, database integration, testing, containerisation, cloud deployment and CI/CD practices to an existing Java simulation system.
+
+It demonstrates the progression of a standalone Java simulation into a containerised backend platform capable of running both locally and in AWS.
